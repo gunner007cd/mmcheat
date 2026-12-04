@@ -1,0 +1,71 @@
+name: Build Custom Export
+
+on:
+  push:
+    branches: [custom-export]
+    paths:
+      - '.github/workflows/custom-export.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    if: github.ref == 'refs/heads/custom-export'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Download and verify upstream binaries
+        run: |
+          set -eu
+          mkdir -p ExeMods
+          curl --fail --location --retry 3 -o ExeMods/iup.dll https://github.com/might-and-magic/mmcheat/releases/download/binaries/iup.dll
+          curl --fail --location --retry 3 -o vcruntime140.dll https://github.com/might-and-magic/mmcheat/releases/download/binaries/vcruntime140.dll
+          echo '15052c8226a97650b90a9740cc84659dcc29c0cf342c4f1aebd271699d6c3690  ExeMods/iup.dll' | sha256sum -c -
+          echo '3bb90465379e773e122870e4435966026550f46602586560269f952422f579bc  vcruntime140.dll' | sha256sum -c -
+      - name: Package custom MMCheat
+        run: |
+          set -eu
+          test "$(sh build.sh --version)" = '2.0.2'
+          sh build.sh --no-zip
+          cp CUSTOM_EXPORT.md LICENSE.md CREDIT.md build/
+          mkdir -p dist
+          (cd build && zip -qr ../dist/MMCheat-2.0.2-CustomExport.zip .)
+          python3 - <<'PY'
+          from zipfile import ZipFile
+          from pathlib import Path
+          p = Path('dist/MMCheat-2.0.2-CustomExport.zip')
+          with ZipFile(p) as z:
+              assert z.testzip() is None
+              required = [
+                  'ExeMods/iup.dll', 'vcruntime140.dll',
+                  'Scripts/General/MMCheat.lua', 'Scripts/Modules/iup.lua',
+                  'Scripts/Modules/MMCheat/util/inventory_export.lua',
+                  'Scripts/Modules/MMCheat/ui/char_subtabs/items_tab.lua',
+                  'CUSTOM_EXPORT.md', 'LICENSE.md', 'CREDIT.md',
+              ]
+              for name in required:
+                  assert z.read(name) == Path(name).read_bytes(), name
+              assert b'inventory_export' in z.read(required[5])
+              assert not any(n.endswith(('.tsv', '/conf.ini', '/coords.txt')) for n in z.namelist())
+          PY
+          (cd dist && sha256sum MMCheat-2.0.2-CustomExport.zip > MMCheat-2.0.2-CustomExport.zip.sha256)
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MMCheat-2.0.2-CustomExport
+          path: dist/*
+      - name: Publish custom release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -eu
+          tag=v2.0.2-custom-export.1
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "Release already exists; leaving published assets unchanged. New build available as a workflow artifact."
+            exit 0
+          fi
+          gh release create "$tag" dist/MMCheat-2.0.2-CustomExport.zip dist/MMCheat-2.0.2-CustomExport.zip.sha256 \
+            --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
+            --title "MMCheat 2.0.2 - Custom Party Snapshot Export" \
+            --notes "Installable custom fork of upstream MMCheat v2.0.2 with the archived party snapshot TSV exporter and official runtime DLLs. Extract into a compatible MMMerge installation with MMExtension 2.3. Save before use; this package has archive integrity checks but has not been tested in-game on the latest Revamp. Original MMCheat by Tom Chen and contributors. See CUSTOM_EXPORT.md for details."
