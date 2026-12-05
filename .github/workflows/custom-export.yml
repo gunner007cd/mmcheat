@@ -27,15 +27,15 @@ jobs:
       - name: Package custom MMCheat
         run: |
           set -eu
-          test "$(sh build.sh --version)" = '2.0.2'
+          test "$(sh build.sh --version)" = '2.1.0'
           sh build.sh --no-zip
           cp CUSTOM_EXPORT.md LICENSE.md CREDIT.md build/
           mkdir -p dist
-          (cd build && zip -qr ../dist/MMCheat-2.0.2-CustomExport.zip .)
+          (cd build && zip -qr ../dist/MMCheat-2.1.0-CustomExport.zip .)
           python3 - <<'PY'
           from zipfile import ZipFile
           from pathlib import Path
-          p = Path('dist/MMCheat-2.0.2-CustomExport.zip')
+          p = Path('dist/MMCheat-2.1.0-CustomExport.zip')
           with ZipFile(p) as z:
               assert z.testzip() is None
               required = [
@@ -43,29 +43,36 @@ jobs:
                   'Scripts/General/MMCheat.lua', 'Scripts/Modules/iup.lua',
                   'Scripts/Modules/MMCheat/util/inventory_export.lua',
                   'Scripts/Modules/MMCheat/ui/char_subtabs/items_tab.lua',
+                  'Scripts/Modules/MMCheat/ui/main.lua',
+                  'Scripts/Modules/MMCheat/index.lua',
+                  'Scripts/Modules/MMCheat/about.lua',
                   'CUSTOM_EXPORT.md', 'LICENSE.md', 'CREDIT.md',
               ]
               for name in required:
                   assert z.read(name) == Path(name).read_bytes(), name
-              assert b'inventory_export' in z.read(required[5])
-              assert not any(n.endswith(('.tsv', '/conf.ini', '/coords.txt')) for n in z.namelist())
+              assert b'inventory_export' in z.read('Scripts/Modules/MMCheat/ui/main.lua')
+              assert b'Export Party Snapshot' not in z.read('Scripts/Modules/MMCheat/ui/char_subtabs/items_tab.lua')
+              assert b'hotkeys_registered' in z.read('Scripts/Modules/MMCheat/index.lua')
+              assert b'kernel32.Beep(1900, 130)' in z.read('Scripts/Modules/MMCheat/util/inventory_export.lua')
+              assert b'version = "2.1.0"' in z.read('Scripts/Modules/MMCheat/about.lua')
+              assert not any(n.endswith(('.tsv', '/conf.ini', '/coords.txt', '/MMCheatExportDebug.log')) for n in z.namelist())
           PY
-          (cd dist && sha256sum MMCheat-2.0.2-CustomExport.zip > MMCheat-2.0.2-CustomExport.zip.sha256)
+          (cd dist && sha256sum MMCheat-2.1.0-CustomExport.zip > MMCheat-2.1.0-CustomExport.zip.sha256)
       - uses: actions/upload-artifact@v4
         with:
-          name: MMCheat-2.0.2-CustomExport
+          name: MMCheat-2.1.0-CustomExport
           path: dist/*
       - name: Publish custom release
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
           set -eu
-          tag=v2.0.2-custom-export.1
+          tag=v2.1.0-custom-export
           if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
             echo "Release already exists; leaving published assets unchanged. New build available as a workflow artifact."
             exit 0
           fi
-          gh release create "$tag" dist/MMCheat-2.0.2-CustomExport.zip dist/MMCheat-2.0.2-CustomExport.zip.sha256 \
+          gh release create "$tag" dist/MMCheat-2.1.0-CustomExport.zip dist/MMCheat-2.1.0-CustomExport.zip.sha256 \
             --repo "$GITHUB_REPOSITORY" --target "$GITHUB_SHA" \
-            --title "MMCheat 2.0.2 - Custom Party Snapshot Export" \
-            --notes "Installable custom fork of upstream MMCheat v2.0.2 with the archived party snapshot TSV exporter and official runtime DLLs. Extract into a compatible MMMerge installation with MMExtension 2.3. Save before use; this package has archive integrity checks but has not been tested in-game on the latest Revamp. Original MMCheat by Tom Chen and contributors. See CUSTOM_EXPORT.md for details."
+            --title "MMCheat 2.1.0 - Custom Party Snapshot Export" \
+            --notes "Custom fork based on upstream MMCheat 2.0.2. Ctrl+Shift+Backspace exports four TSVs directly to a timestamped Desktop folder; Ctrl+Backspace opens the main window with its export button. Two-tone success confirmation and a fix for duplicate hotkeys after map transitions. Includes original runtime DLLs and license. Tested Lua changes on Windows MMMerge Revamp; final ZIP integrity verified by CI, not a separate in-game ZIP test. Requires compatible MMExtension 2.3+. Save before use. Original MMCheat by Tom Chen and contributors. See CUSTOM_EXPORT.md for details."
