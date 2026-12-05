@@ -4,11 +4,13 @@
 
 # MMCheat: Might and Magic 6/7/8/Merge Cheat Suite & Helper Tool
 
-> **Custom fork — Party Snapshot TSV Export (MMCheat 2.0.2)**
+> **Custom fork — MMCheat 2.1.0 Custom Export (based on upstream 2.0.2)**
 >
-> This fork adds an **Export Party Snapshot** button under **Characters → Items** for **Might and Magic Merge (MMMerge)**. One click exports four timestamped TSV files containing party information, character statistics, skills, and equipment/inventory data for analysis and AI-assisted equipment optimization.
+> **[Download the custom release](https://github.com/gunner007cd/mmcheat/releases/tag/v2.1.0-custom-export)** for compatible MMMerge installations.
 >
-> The exporter is a custom addition, **not part of the original MMCheat release**. See **[Custom Export documentation](CUSTOM_EXPORT.md)** for the changed files, installation instructions, output format, and compatibility notes. The original MMCheat project is by **Tom Chen and contributors**, and its documentation continues below.
+> Press **Ctrl + Shift + Backspace** to export four read-only party snapshot TSVs directly to a timestamped Desktop folder, or open MMCheat with **Ctrl + Backspace** and click **Export Party Snapshot** above the tabs. Two ascending beeps confirm successful export.
+>
+> See **[Custom Export documentation](CUSTOM_EXPORT.md)** for installation, compatibility and troubleshooting. This is not an official upstream release. Original MMCheat by **Tom Chen and contributors**; the upstream documentation and upstream download links continue below.
 
 _Keywords: cheat, trainer, tool, helper, cheater, teleporter, map viewer, character, player, stat, editor, god mode, MM6, MM7, MM8, Merge, mod_
 
@@ -341,6 +343,15 @@ If you want map-default teleport coordinates to work on other mods, you can opti
 - Scripts\Modules\MMCheat\data\<MOD_NAME>\_defaultcoords.lua
 
 ## Changelog
+
+### 2.1.0 Custom Export
+
+(2026-12-05)
+
+- Instant Ctrl + Shift + Backspace snapshot and main-window export button.
+- Timestamped Desktop folders containing four TSV files; two-tone success confirmation and diagnostic log.
+- Fixed duplicate hotkey registration after map transitions and ignored key repeats.
+- [Custom release and installation details](CUSTOM_EXPORT.md). Upstream changes below.
 
 ### [2.0.2](https://github.com/might-and-magic/mmcheat/releases/tag/v2.0.2)
 
