@@ -1,7 +1,7 @@
 return {
 	short_name = "MMCheat",
-	version = "2.0.2",
-	version_date = "2026-09-06",
+	version = "2.1.0",
+	version_date = "2026-12-05",
 	home_url = "https://github.com/might-and-magic/mmcheat",
 	author = "Tom Chen",
 	author_url = "https://tomchen.org/",
