@@ -11,6 +11,7 @@ local ImageLabel = require("MMCheat/ui/components/ImageLabel")
 local states = require("MMCheat/util/states")
 local ui = require("MMCheat/ui/components/ui_components")
 local lazytabs = require("MMCheat/ui/components/lazytabs")
+local inventory_export = require("MMCheat/util/inventory_export")
 
 local map_tab = require("MMCheat/ui/tabs/map_tab")
 local god_mode_tab = require("MMCheat/ui/tabs/god_mode_tab")
@@ -70,7 +71,57 @@ local function main()
 	end
 	local lazy_tabs = lazytabs(tabs)
 
-	local dlg = ui.dialog(lazy_tabs, {
+	-- Read-only snapshot action is available from every tab.
+	local export_button = ui.button("Export Party Snapshot", nil, {
+		MINSIZE = "145x",
+		TIP = "Read-only export of four TSV files to a timestamped Desktop folder."
+	})
+
+	iup.SetCallback(export_button, "ACTION", function()
+
+		local function trace(message)
+			local f = io.open(
+				"Scripts/Modules/MMCheat/MMCheatExportDebug.log",
+				"a"
+			)
+			if f then
+				f:write(os.date("%H:%M:%S") .. " " ..
+					tostring(message) .. "\n")
+				f:close()
+			end
+		end
+
+		trace("Export callback entered")
+		trace("Calling inventory_export.export()")
+
+		local ok, result, err = pcall(inventory_export.export)
+
+		trace("Export function returned")
+
+		if not ok then
+			trace("Lua error: " .. tostring(result))
+		elseif not result then
+			trace("Export failed: " .. tostring(err))
+		else
+			trace("Export successful")
+		end
+
+		trace("Returning iup.DEFAULT")
+		return iup.DEFAULT
+	end)
+
+	local export_bar = ui.hbox({ export_button,
+		ui.label("Read-only export to Desktop") }, {
+		MARGIN = "4x4",
+		GAP = "8",
+		EXPAND = "HORIZONTAL"
+	})
+	local content = ui.vbox({ export_bar, lazy_tabs }, {
+		MARGIN = "0x0",
+		GAP = "0"
+	})
+
+	local dlg = ui.dialog(content, {
 		TITLE = about.short_name .. i18n._("colon") .. i18n._("title") .. " v" .. about.version
 	})
 
