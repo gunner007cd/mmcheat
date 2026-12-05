@@ -794,18 +794,47 @@ function M.export()
 	end
 	local party_rec = collect_party_record()
 
-	local stamp_file = os.date("%Y%m%d_%H%M%S")
-	local stamp_text = os.date("%Y-%m-%d %H:%M:%S")
-	local dir = "Scripts/Modules/MMCheat/"
+	-- Use one real-world timestamp for the folder and the party TSV.
+	local now = os.time()
+	local stamp_file = os.date("%Y-%m-%d_%H-%M-%S", now)
+	local stamp_text = os.date("%Y-%m-%d %H:%M:%S", now)
+	local profile = os.getenv("USERPROFILE")
+	if not profile or profile == "" then
+		return nil, "Windows user profile not found."
+	end
+
+	-- MMExtension provides path.FindFirst and os.mkdir; no shell or IUP calls.
+	if not path or type(path.FindFirst) ~= "function" or type(os.mkdir) ~= "function" then
+		return nil, "MMExtension folder helpers are unavailable."
+	end
+	local desktop = profile .. "\\Desktop"
+	if not path.FindFirst(desktop, true) then
+		return nil, "Desktop folder not found: " .. desktop
+	end
+
+	local base_dir = desktop .. "\\MMCheat_" .. stamp_file
+	local dir = base_dir
+	local suffix = 1
+	-- Never reuse a folder, even if an earlier export was incomplete.
+	while path.FindFirst(dir, true) or path.FindFirst(dir, false) do
+		suffix = suffix + 1
+		dir = base_dir .. "_" .. tostring(suffix)
+	end
+
+	local created, mkdir_err = os.mkdir(dir)
+	if not created then
+		return nil, "Could not create export folder: " .. dir .. " (" .. tostring(mkdir_err) .. ")"
+	end
+	dir = dir .. "\\"
 
 	local files = {
-		inventory_tsv_timestamped = dir .. "MMCheat_inventory_" .. stamp_file .. ".tsv",
-		characters_tsv_timestamped = dir .. "MMCheat_characters_" .. stamp_file .. ".tsv",
-		skills_tsv_timestamped = dir .. "MMCheat_skills_" .. stamp_file .. ".tsv",
-		party_tsv_timestamped = dir .. "MMCheat_party_" .. stamp_file .. ".tsv",
+		inventory_tsv_timestamped = dir .. "inventory.tsv",
+		characters_tsv_timestamped = dir .. "characters.tsv",
+		skills_tsv_timestamped = dir .. "skills.tsv",
+		party_tsv_timestamped = dir .. "party.tsv",
 	}
 
-	-- Intentionally write only the four timestamped TSV files.
+	-- Intentionally write only four TSV files in the timestamped Desktop folder.
 	-- Collection logic is unchanged from the last confirmed-working snapshot exporter.
 	local ok, err
 	ok, err = write_or_error(write_inventory_tsv, files.inventory_tsv_timestamped, chars); if not ok then return nil, err end
@@ -814,6 +843,17 @@ function M.export()
 	ok, err = write_or_error(write_party_tsv, files.party_tsv_timestamped, party_rec, stamp_text); if not ok then return nil, err end
 
 	files.characters = #chars
+
+	-- Play a distinctive two-tone confirmation after all four writers succeed.
+	-- Beep is synchronous (220 ms of audio total) and does not use IUP.
+	-- Sound failures must not turn a completed export into a Lua-level failure.
+	pcall(function()
+		local kernel32 = mem.dll.kernel32
+		if kernel32 and kernel32.Beep then
+			kernel32.Beep(1200, 90)
+			kernel32.Beep(1900, 130)
+		end
+	end)
 	return files
 end
 
